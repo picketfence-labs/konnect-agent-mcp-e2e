@@ -1,5 +1,6 @@
 """Open or revoke a three-hour synthetic demo in a dedicated Kubernetes context."""
 import argparse
+from contextlib import contextmanager
 import fcntl
 import hashlib
 import json
@@ -146,7 +147,20 @@ def start(context):
     except BaseException:
         stop(context)
         raise
-    print("READY until", time.ctime(session["expires"] / 1000))
+    return session
+
+
+@contextmanager
+def session_lock(*, wait=False):
+    os.umask(0o077)
+    ROOT.mkdir(mode=0o700, parents=True, exist_ok=True)
+    with (ROOT / "session.lock").open("a") as lock:
+        try:
+            mode = fcntl.LOCK_EX if wait else fcntl.LOCK_EX | fcntl.LOCK_NB
+            fcntl.flock(lock, mode)
+        except BlockingIOError:
+            raise RuntimeError("A session operation is in progress. Try again shortly.") from None
+        yield
 
 
 def main():
@@ -155,10 +169,7 @@ def main():
     parser.add_argument("--context", required=True)
     args = parser.parse_args()
     require(args.context.strip(), "Specify a dedicated context")
-    os.umask(0o077)
-    ROOT.mkdir(mode=0o700, parents=True, exist_ok=True)
-    with (ROOT / "session.lock").open("a") as lock:
-        fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    with session_lock():
         if args.action == "status":
             for name in APPS.values():
                 current = state(args.context, name)
@@ -166,7 +177,8 @@ def main():
             if SESSION.exists():
                 print("Expiry", time.ctime(json.loads(SESSION.read_text())["expires"] / 1000))
         elif args.action == "start":
-            start(args.context)
+            session = start(args.context)
+            print("READY until", time.ctime(session["expires"] / 1000))
         else:
             stop(args.context)
 

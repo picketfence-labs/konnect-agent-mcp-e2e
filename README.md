@@ -28,4 +28,6 @@
 
 図とスライドはブラウザだけで閲覧できます。実演には専用の Kubernetes 環境、Konnect、対応モデル、Grafana が必要です。実演セッションは3時間で、累積要求数の上限はありません。モデル利用に応じて費用が発生します。本文の一部を記録するため、合成データだけを使います。
 
+macOSでは環境構築後に [StartDemo.command](demo/StartDemo.command) をダブルクリックし、終了時はターミナルで Enter を押します。中断後の復旧には [Restore.command](demo/Restore.command) を使います。[実演の起動手順](docs/INSTRUCTIONS.md#start)
+
 [開発時の確認方法](docs/INSTRUCTIONS.md#local) · [実装と設定の配置](docs/ARCHITECTURE.md#source)

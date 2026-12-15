@@ -88,6 +88,17 @@ Wait for all pods to be Ready. For an application update, stop the session, rebu
 <a id="start"></a>
 ## 5. Present the demo
 
+### macOS shortcuts
+
+1. In Finder, open [demo](../demo) in the cloned repository and double-click **StartDemo.command**. The default Kubernetes context is `agent-mcp-lab`. To change it, copy [config.example.json](../demo/config.example.json) to `.local/demo.json` before launching. Set `language` to `en` for the English presenter page. You can also set the two local ports and the Grafana namespace and service.
+2. Wait for `READY`. The launcher grants access to the three processes, forwards Chat UI and Grafana on loopback, and opens a [presenter page](../demo/index.html) in the default browser. It tries to import the LLM dashboard if missing. If Grafana requires a login, follow the manual import in step 3.
+3. Use the page to copy the sample prompts and open Chat UI, slides, Archify, Konnect and Grafana. Keep the terminal open. Press **Enter** there to end the session and wait for `STOPPED`. The launcher also closes its forwards and revokes grants at the three-hour expiry.
+4. If interrupted before `STOPPED`, double-click **Restore.command** from the same checkout. It uses the saved context to revoke the session grants. The shortcuts manage the local session and leave Konnect policies under administrator control.
+
+If a port is busy, pick a free port in `.local/demo.json` and reopen the launcher. The presenter page uses your chosen ports. The links below assume the defaults.
+
+### Manual alternative for Linux or macOS
+
 ```sh
 python3 scripts/demo.py start --context agent-mcp-lab
 python3 scripts/demo.py status --context agent-mcp-lab
@@ -107,7 +118,7 @@ Open [Chat UI](http://127.0.0.1:18080/chat-ui) and [Grafana](http://127.0.0.1:18
 
 ## 6. Stop, resume and troubleshoot
 
-Press Ctrl+C in both forwarding terminals. From the checkout that started the session, run the following commands.
+For the manual workflow, press Ctrl+C in both forwarding terminals. From the checkout that started the session, run the following commands.
 
 ```sh
 python3 scripts/demo.py stop --context agent-mcp-lab

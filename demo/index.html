@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Kong Konnect | Agent MCP</title>
+  <link rel="stylesheet" href="../docs/guide.css">
+  <style>
+    html[lang="ja"] [lang="en"], html[lang="en"] [lang="ja"] { display:none }
+    body { max-width:1100px }
+    button {
+      background:#122e4c; color:#93f7d7; border:1px solid #376084;
+      border-radius:6px; font:inherit; padding:6px 16px; cursor:pointer;
+    }
+    button:hover { background:#194367 }
+    section { border-top:1px solid #304359; padding:18px 0 }
+    h2 { font-size:1.2rem; margin:0 }
+    section p { margin:10px 0; overflow-wrap:anywhere }
+    .row { display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap }
+    .result { color:#83eaca; font-weight:600 }
+    footer { border-top:1px solid #304359; padding-top:18px; color:#c2d3ee }
+  </style>
+</head>
+<body>
+  <header>
+    <strong>Kong Konnect <span>/</span> Agent MCP</strong>
+    <button id="language">English</button>
+  </header>
+  <main>
+    <h1><span lang="ja">実演用の質問と確認画面</span><span lang="en">Demo prompts and tools</span></h1>
+    <p lang="ja">質問ごとに Chat UI を開き直してください。送受信の抜粋が Grafana に残ります。</p>
+    <p lang="en">Open a fresh chat for each question. The sample prompts request Japanese answers. Grafana logs excerpts.</p>
+    <nav class="links">
+      <a id="chat">Chat UI ↗</a>
+      <a id="slides"><span lang="ja">スライド</span><span lang="en">Slides</span></a>
+      <a id="diagram">Archify</a>
+      <a href="https://cloud.konghq.com/">Konnect</a>
+      <a id="grafana">Grafana</a>
+      <a id="dashboard"><span lang="ja">LLM 送受信</span><span lang="en">LLM calls</span></a>
+      <a id="script"><span lang="ja">実演台本</span><span lang="en">Presenter notes</span></a>
+    </nav>
+    <section>
+      <div class="row">
+        <h2 lang="ja">東京の3月の平均気温</h2><h2 lang="en">Average March temperature in Tokyo</h2>
+        <span class="result">Weather Guide · 10 / 11.09 °C</span>
+      </div>
+      <p lang="ja" class="prompt" translate="no">保存されている2016〜2025年のTokyoの3月の平均気温と件数は何ですか。city、count、meanを集計し、日本語で平均気温と対象件数を簡潔に教えてください。個別の気温レコードは不要です。</p>
+      <p lang="en">Find the mean across all ten March readings from 2016 to 2025.</p>
+    </section>
+    <section>
+      <div class="row">
+        <h2 lang="ja">商品別の成立率</h2><h2 lang="en">Conversion rate by product</h2>
+        <span class="result">Insurance Guide · PRD-002 · 40 / 54 = 74.07%</span>
+      </div>
+      <p lang="ja" class="prompt" translate="no">架空データの全商品について申込から契約への成立率は何％ですか。全ページの集計で、total_applications、total_policies、products配列（product_id、applications、policies、conversion_rate_percentを小数2桁）を求め、総数と商品別の表を日本語で示してください。個人の行は不要です。</p>
+      <p lang="en">Compare 300 applications with 200 policies. Auto insurance leads on conversion rate.</p>
+    </section>
+    <section>
+      <div class="row">
+        <h2 lang="ja">成立件数のランキング</h2><h2 lang="en">Products ranked by policy count</h2>
+        <span class="result">Insurance Guide · PRD-005 · 46</span>
+      </div>
+      <p lang="ja" class="prompt" translate="no">商品ごとの成立件数を多い順に表示して下さい</p>
+      <p lang="en">Rank products by policies issued. Pet insurance leads on volume.</p>
+    </section>
+  </main>
+  <footer lang="ja">実演終了時は起動したターミナルで Enter を押し、STOPPED を確認します。</footer>
+  <footer lang="en">Press Enter in the launch terminal and wait for STOPPED.</footer>
+  <script>
+    const params = new URLSearchParams(location.search)
+    const byId = id => document.getElementById(id)
+    function port(key, fallback) {
+      const value = Number(params.get(key))
+      return Number.isInteger(value) && value >= 1024 && value <= 65535 ? value : fallback
+    }
+    byId('chat').href = 'http://127.0.0.1:' + port('chat', 18080) + '/chat-ui'
+    byId('grafana').href = 'http://127.0.0.1:' + port('grafana', 18081) + '/grafana/'
+    byId('dashboard').href = byId('grafana').href + 'd/agent-mcp-llm/agent-mcp-7c-llm'
+    for (const link of document.querySelectorAll('nav a')) {
+      link.target = '_blank'
+      link.rel = 'noopener noreferrer'
+    }
+    const buttons = []
+    function language(lang) {
+      const ja = lang === 'ja'
+      document.documentElement.lang = lang
+      byId('language').textContent = ja ? 'English' : '日本語'
+      byId('slides').href = '../docs/slides/' + lang + '/index.html'
+      byId('diagram').href = '../docs/diagrams/' + lang + '/index.html'
+      byId('script').href = 'https://github.com/picketfence-labs/konnect-agent-mcp-e2e/blob/main/docs/SCENARIOS' + (ja ? '' : '.en') + '.md'
+      for (const button of buttons) button.textContent = ja ? '質問をコピー' : 'Copy Japanese prompt'
+    }
+    for (const section of document.querySelectorAll('section')) {
+      const prompt = section.querySelector('.prompt')
+      const button = document.createElement('button')
+      button.setAttribute('aria-live', 'polite')
+      section.append(button)
+      buttons.push(button)
+      button.onclick = async () => {
+        const ja = document.documentElement.lang === 'ja'
+        try {
+          await navigator.clipboard.writeText(prompt.textContent)
+          button.textContent = ja ? 'コピーしました' : 'Copied'
+        } catch {
+          prompt.removeAttribute('lang')
+          window.getSelection().selectAllChildren(prompt)
+          button.textContent = ja ? '⌘C でコピー' : 'Press ⌘C to copy'
+        }
+      }
+    }
+    language(params.get('lang') === 'en' ? 'en' : 'ja')
+    byId('language').onclick = () => language(document.documentElement.lang === 'ja' ? 'en' : 'ja')
+  </script>
+</body>
+</html>

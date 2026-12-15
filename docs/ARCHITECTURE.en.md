@@ -40,6 +40,7 @@ In the sample, `e2e-guard` is a relay. Lakera Guard and PII Sanitizer require se
 | [shared](../shared) | Per-process grants, telemetry and body projection |
 | [mock-api](../mock-api) · [insurance APIs](../deploy/insurance/services.yaml) | Fixed temperatures and six versioned insurance images |
 | [config](../config) · [deploy](../deploy) | Konnect examples, allowed tool list, telemetry settings and Kubernetes templates |
+| [demo](../demo) | macOS shortcuts and the bilingual presenter page. Local overrides live in `.local/demo.json`. |
 | [scripts](../scripts) | Manifest generation and three-hour session control. Generated files and session state stay under `.local/` |
 
 [Setup and shutdown](INSTRUCTIONS.en.md) · [Prompts and expected results](SCENARIOS.en.md)

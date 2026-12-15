@@ -88,6 +88,17 @@ kubectl --context "$LAB" -n agent-mcp-lab get pods
 <a id="start"></a>
 ## 5. 起動して見せる
 
+### macOSでダブルクリックして起動する
+
+1. クローンしたリポジトリの [demo](../demo) を Finder で開き、**StartDemo.command** をダブルクリックします。既定の Kubernetes コンテキストは `agent-mcp-lab` です。変更する場合は、起動前に [config.example.json](../demo/config.example.json) を `.local/demo.json` にコピーします。表示言語（`ja` または `en`）、ローカルポート、Grafana の名前空間とサービス名も指定できます。
+2. `READY` が表示されると、既定のブラウザで[実演ページ](../demo/index.html)が開きます。起動時に3プロセスへ実行許可を発行し、Chat UI と Grafana のポートをローカルに転送します。LLM ダッシュボードが未登録なら自動登録を試みます。ログインが必要な場合は手順3で手動登録してください。
+3. 実演ページから質問をコピーし、Chat UI、スライド、Archify、Konnect、Grafana を開きます。ターミナルは開いたままにします。終了時にターミナルで **Enter** を押し、`STOPPED` を確認します。3時間の期限でも自動で転送を終了し、実行許可を撤去します。
+4. `STOPPED` が出る前に中断した場合は、同じフォルダの **Restore.command** をダブルクリックします。保存済みの接続先でセッションの実行許可を撤去します。Konnect のポリシーは管理者が別途管理します。
+
+ポートが使用中の場合は `.local/demo.json` で空きポートを指定して再度起動します。実演ページは指定したポートを使います。以下のリンクは既定値です。
+
+### ターミナルから手動で起動する場合（Linux・macOS）
+
 ```sh
 python3 scripts/demo.py start --context agent-mcp-lab
 python3 scripts/demo.py status --context agent-mcp-lab
@@ -107,7 +118,7 @@ kubectl --context agent-mcp-lab -n observability port-forward svc/loki-grafana 1
 
 ## 6. 終了、再開、切り分け
 
-転送中の2つのターミナルで Ctrl+C を押し、起動したリポジトリから実行します。
+手動で起動した場合は、転送中の2つのターミナルで Ctrl+C を押し、起動したリポジトリから実行します。
 
 ```sh
 python3 scripts/demo.py stop --context agent-mcp-lab

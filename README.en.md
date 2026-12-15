@@ -28,4 +28,6 @@ Click the image, then select **Compare products** and **Return the answer**. The
 
 The diagram and slides run in a browser. A live demonstration requires a dedicated Kubernetes environment, Konnect, a compatible model endpoint and Grafana. Each three-hour session allows repeated questions without a cumulative request limit. Model usage incurs costs. Use synthetic inputs only, as the dashboard records excerpts.
 
+On macOS, after setup, double-click [StartDemo.command](demo/StartDemo.command) and press Enter in Terminal to finish. Use [Restore.command](demo/Restore.command) after an interruption. [Launcher instructions](docs/INSTRUCTIONS.en.md#start)
+
 [Local checks](docs/INSTRUCTIONS.en.md#local) · [Source and configuration map](docs/ARCHITECTURE.en.md#source)

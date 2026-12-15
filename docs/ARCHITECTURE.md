@@ -40,6 +40,7 @@ Konnect が設定を配信し、クラスタ内のゲートウェイが要求を
 | [shared](../shared) | プロセスごとの実行許可、テレメトリー、送受信の投影 |
 | [mock-api](../mock-api) · [保険API](../deploy/insurance/services.yaml) | 気温の固定データと保険サービス6個のイメージ |
 | [config](../config) · [deploy](../deploy) | Konnect の設定例、公開ツールの許可リスト、観測設定、Kubernetes のひな形 |
+| [demo](../demo) | macOS の起動・復旧コマンドと日英の実演ページ。環境固有の設定は `.local/demo.json` に保存 |
 | [scripts](../scripts) | マニフェスト生成と3時間の実演許可。生成物とセッションはローカル専用の `.local/` に保存 |
 
 [構築と終了](INSTRUCTIONS.md) · [台本と期待値](SCENARIOS.md)
