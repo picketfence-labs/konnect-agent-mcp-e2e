@@ -1,0 +1,58 @@
+_defaults:
+  kongctl:
+    namespace: agent-mcp-lab
+ai_gateway_auth_strategies:
+- ref: e2e-runtime-auth
+  ai_gateway: e2e-ai-gateway
+  name: e2e-runtime-auth
+  display_name: e2e-runtime-auth
+  type: key-auth
+  config:
+    key_names:
+    - E2E-Runtime-Key
+    key_in_header: true
+    key_in_body: false
+    key_in_query: false
+    hide_credentials: true
+ai_gateway_consumers:
+- ref: e2e-runtime-ui
+  ai_gateway: e2e-ai-gateway
+  name: e2e-runtime-ui
+  display_name: e2e-runtime-ui
+  type: api-key
+- ref: e2e-runtime-insurance
+  ai_gateway: e2e-ai-gateway
+  name: e2e-runtime-insurance
+  display_name: e2e-runtime-insurance
+  type: api-key
+- ref: e2e-runtime-weather
+  ai_gateway: e2e-ai-gateway
+  name: e2e-runtime-weather
+  display_name: e2e-runtime-weather
+  type: api-key
+- ref: e2e-runtime-hop
+  ai_gateway: e2e-ai-gateway
+  name: e2e-runtime-hop
+  display_name: e2e-runtime-hop
+  type: api-key
+ai_gateway_consumer_groups:
+- ref: e2e-runtime-callers
+  ai_gateway: e2e-ai-gateway
+  name: e2e-runtime-callers
+  display_name: e2e-runtime-callers
+  consumers:
+  - !ref e2e-runtime-ui#name
+  - !ref e2e-runtime-insurance#name
+  - !ref e2e-runtime-weather#name
+- ref: e2e-runtime-ui-callers
+  ai_gateway: e2e-ai-gateway
+  name: e2e-runtime-ui-callers
+  display_name: e2e-runtime-ui-callers
+  consumers:
+  - !ref e2e-runtime-ui#name
+- ref: e2e-runtime-internal-hops
+  ai_gateway: e2e-ai-gateway
+  name: e2e-runtime-internal-hops
+  display_name: e2e-runtime-internal-hops
+  consumers:
+  - !ref e2e-runtime-hop#name

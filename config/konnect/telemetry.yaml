@@ -1,0 +1,96 @@
+_defaults:
+  kongctl:
+    namespace: agent-mcp-lab
+ai_gateway_policies:
+  - ref: e2e-observability-traces
+    name: e2e-observability-traces
+    display_name: E2E protected trace delivery
+    ai_gateway: e2e-ai-gateway
+    type: opentelemetry
+    enabled: true
+    global: true
+    labels:
+      project: agent-mcp-e2e-demo
+      purpose: observability
+    config:
+      access_logs:
+        custom_attributes_by_lua:
+          http: return {}
+          url: return {}
+          user_agent: return {}
+          client: return {}
+          mcp: return {}
+          gen_ai: return {}
+          kong: |-
+            local ok, result = pcall(function()
+              local function tab(v) if type(v) == 'table' then return v end return {} end
+              local function bounded(v, integer)
+                if type(v) == 'number' and v == v and v >= 0 and v <= 1000000000 and (not integer or v % 1 == 0) then return v end
+              end
+              local function id(v)
+                if type(v) ~= 'string' then return nil end
+                v = string.lower(v)
+                if ((#v == 32 and string.match(v, '^[a-f0-9]+$')) or
+                    (#v == 36 and string.match(v, '^%x%x%x%x%x%x%x%x%-%x%x%x%x%-%x%x%x%x%-%x%x%x%x%-%x%x%x%x%x%x%x%x%x%x%x%x$'))) and string.gsub(v, '[0-]', '') ~= '' then return v end
+              end
+              local models = {['e2e-chat']=true, ['e2e-guard']=true, ['e2e-provider']=true,
+                ['gemini/gemini-3.8-flash']=true, ['gemini-3.8-flash']=true,
+                ['bedrock/claude-opus-5-5']=true, ['claude-opus-5-5']=true}
+              local function enum(v, allowed) if type(v) == 'string' and allowed[v] then return v end end
+              local record=tab(kong.log.serialize())
+              local proxy=tab(tab(record.ai).proxy)
+              local meta=tab(proxy.meta)
+              local usage=tab(proxy.usage)
+              return {request={id=id(tab(record.request).id)}, gen_ai={proxy={meta={
+                request_model=enum(meta.request_model,models), response_model=enum(meta.response_model,models)},
+                usage={cost=bounded(usage.cost,false), input_token_cost=bounded(usage.input_token_cost,false), output_token_cost=bounded(usage.output_token_cost,false),
+                  prompt_tokens=bounded(usage.prompt_tokens,true), completion_tokens=bounded(usage.completion_tokens,true), total_tokens=bounded(usage.total_tokens,true)}}}}
+            end)
+            if ok and type(result) == 'table' then return result end
+            return {}
+          demo: return { cost_schema='e2e.native-cost/v1' }
+        endpoint: http://e2e-alloy.agent-mcp-lab.svc.cluster.local:4318/v1/logs
+      access_logs_endpoint: null
+      batch_flush_delay: null
+      batch_span_count: null
+      client_certificate: null
+      connect_timeout: 1000
+      header_type: preserve
+      headers: {}
+      http_response_header_for_traceid: null
+      logs_endpoint: null
+      metrics:
+        enable_ai_metrics: false
+        enable_bandwidth_metrics: false
+        enable_consumer_attribute: false
+        enable_credential_attribute: false
+        enable_latency_metrics: false
+        enable_principal_attribute: false
+        enable_request_metrics: false
+        enable_upstream_health_metrics: false
+        endpoint: null
+        push_interval: 60
+      propagation:
+        clear: []
+        default_format: w3c
+        extract:
+        - w3c
+        inject:
+        - w3c
+      queue:
+        concurrency_limit: 1
+        initial_retry_delay: 0.01
+        max_batch_size: 32
+        max_bytes: null
+        max_coalescing_delay: 1
+        max_entries: 256
+        max_retry_delay: 60
+        max_retry_time: 0
+      read_timeout: 1000
+      resource_attributes:
+        project: agent-mcp-e2e-demo
+        service.name: ai-gateway
+      sampling_rate: 1
+      sampling_strategy: parent_probability_fallback
+      send_timeout: 1000
+      traces_endpoint: http://e2e-alloy.agent-mcp-lab.svc.cluster.local:4318/v1/traces

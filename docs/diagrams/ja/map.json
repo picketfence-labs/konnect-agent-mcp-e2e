@@ -1,0 +1,305 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "チャットから業務データまでの道のり",
+    "quality_profile": "showcase",
+    "animation": "trace",
+    "legend": {
+      "mode": "hidden"
+    },
+    "views": [
+      {
+        "id": "ask",
+        "label": "担当を選ぶ",
+        "focus": [
+          "chat",
+          "ai",
+          "guide"
+        ],
+        "note": "質問の内容に応じて、チャットが天気か保険の担当に依頼します。"
+      },
+      {
+        "id": "forecast",
+        "label": "天気を調べる",
+        "focus": [
+          "guide",
+          "gateway",
+          "mesh",
+          "weather"
+        ],
+        "note": "東京の3月の気温を10年分取得し、平均を計算します。"
+      },
+      {
+        "id": "contract",
+        "label": "保険を比べる",
+        "focus": [
+          "guide",
+          "gateway",
+          "mesh",
+          "insurance"
+        ],
+        "note": "商品ごとに契約数を申込数で割って成立率を求めます。"
+      },
+      {
+        "id": "choose",
+        "label": "モデルを選ぶ",
+        "focus": [
+          "konnect",
+          "ai",
+          "model"
+        ],
+        "note": "Konnectで接続先を設定。利用者は同じチャットから質問できます。"
+      },
+      {
+        "id": "inspect",
+        "label": "履歴をたどる",
+        "focus": [
+          "ai",
+          "alloy",
+          "grafana"
+        ],
+        "note": "時刻と共通の識別番号を使って、一つの質問の処理を追います。"
+      }
+    ]
+  },
+  "components": [
+    {
+      "id": "chat",
+      "type": "frontend",
+      "label": "Chat UI",
+      "sublabel": "質問を受け付ける",
+      "pos": [
+        32,
+        201
+      ],
+      "size": [
+        208,
+        78
+      ]
+    },
+    {
+      "id": "ai",
+      "type": "security",
+      "label": "Kong AI Gateway",
+      "sublabel": "AI へのリクエストを振り分け",
+      "pos": [
+        365,
+        201
+      ],
+      "size": [
+        208,
+        78
+      ]
+    },
+    {
+      "id": "guide",
+      "type": "backend",
+      "label": "業務エージェント",
+      "sublabel": "Weather / Insurance Guide",
+      "pos": [
+        698,
+        201
+      ],
+      "size": [
+        208,
+        78
+      ]
+    },
+    {
+      "id": "gateway",
+      "type": "cloud",
+      "label": "Kong Gateway",
+      "sublabel": "業務ツールの入口",
+      "pos": [
+        1031,
+        201
+      ],
+      "size": [
+        208,
+        78
+      ]
+    },
+    {
+      "id": "mesh",
+      "type": "backend",
+      "label": "Context Mesh",
+      "sublabel": "Code Mode で集計",
+      "pos": [
+        1031,
+        370
+      ],
+      "size": [
+        208,
+        78
+      ]
+    },
+    {
+      "id": "weather",
+      "type": "database",
+      "label": "気象データ",
+      "sublabel": "Weather MCP と気温 API",
+      "pos": [
+        698,
+        370
+      ],
+      "size": [
+        208,
+        78
+      ]
+    },
+    {
+      "id": "insurance",
+      "type": "database",
+      "label": "保険データ",
+      "sublabel": "商品・申込・契約 API",
+      "pos": [
+        1031,
+        539
+      ],
+      "size": [
+        208,
+        78
+      ]
+    },
+    {
+      "id": "model",
+      "type": "external",
+      "label": "AI モデル",
+      "sublabel": "Gemini / Claude Opus",
+      "pos": [
+        365,
+        32
+      ],
+      "size": [
+        208,
+        78
+      ]
+    },
+    {
+      "id": "konnect",
+      "type": "cloud",
+      "label": "Konnect",
+      "sublabel": "モデルとルールを管理",
+      "pos": [
+        32,
+        32
+      ],
+      "size": [
+        208,
+        78
+      ]
+    },
+    {
+      "id": "alloy",
+      "type": "messagebus",
+      "label": "Grafana Alloy",
+      "sublabel": "記録を収集して整理",
+      "pos": [
+        365,
+        370
+      ],
+      "size": [
+        208,
+        78
+      ]
+    },
+    {
+      "id": "grafana",
+      "type": "frontend",
+      "label": "Grafana",
+      "sublabel": "Loki と Tempo で確認",
+      "pos": [
+        32,
+        370
+      ],
+      "size": [
+        208,
+        78
+      ],
+      "brand": "grafana"
+    }
+  ],
+  "connections": [
+    {
+      "id": "chat-ai",
+      "from": "chat",
+      "to": "ai",
+      "label": "質問",
+      "variant": "emphasis",
+      "labelDx": -36
+    },
+    {
+      "id": "ai-guide",
+      "from": "ai",
+      "to": "guide",
+      "label": "担当に依頼",
+      "variant": "emphasis"
+    },
+    {
+      "id": "guide-gateway",
+      "from": "guide",
+      "to": "gateway",
+      "label": "ツール利用",
+      "variant": "emphasis"
+    },
+    {
+      "id": "gateway-mesh",
+      "from": "gateway",
+      "to": "mesh",
+      "label": "MCP",
+      "variant": "emphasis",
+      "labelDy": 58
+    },
+    {
+      "id": "mesh-weather",
+      "from": "mesh",
+      "to": "weather",
+      "label": "気温を取得"
+    },
+    {
+      "id": "mesh-insurance",
+      "from": "mesh",
+      "to": "insurance",
+      "label": "件数を集計",
+      "labelDy": 58
+    },
+    {
+      "id": "ai-model",
+      "from": "ai",
+      "to": "model",
+      "label": "推論"
+    },
+    {
+      "id": "konnect-ai",
+      "from": "konnect",
+      "to": "ai",
+      "label": "設定",
+      "variant": "dashed"
+    },
+    {
+      "id": "ai-alloy",
+      "from": "ai",
+      "to": "alloy",
+      "label": "利用記録",
+      "variant": "dashed",
+      "labelDy": 30
+    },
+    {
+      "id": "alloy-grafana",
+      "from": "alloy",
+      "to": "grafana",
+      "label": "ログと経路",
+      "variant": "dashed"
+    },
+    {
+      "id": "chat-alloy",
+      "from": "chat",
+      "to": "alloy",
+      "label": "会話の記録",
+      "variant": "dashed",
+      "fromSide": "bottom",
+      "toSide": "top"
+    }
+  ]
+}

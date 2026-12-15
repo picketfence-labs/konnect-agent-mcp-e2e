@@ -1,0 +1,38 @@
+_defaults:
+  kongctl:
+    namespace: agent-mcp-lab
+ai_gateway_config_stores:
+- ref: e2e-kongai-store
+  ai_gateway: e2e-ai-gateway
+  name: e2e-kongai
+  display_name: e2e-kongai-store
+ai_gateway_vaults:
+- ref: e2e-kongai-vault
+  ai_gateway: e2e-ai-gateway
+  name: e2e-kongai
+  type: konnect
+  config:
+    config_store_id: !ref e2e-kongai-store#id
+ai_gateway_model_providers:
+- ref: e2e-local-relay
+  ai_gateway: e2e-ai-gateway
+  name: e2e-local-relay
+  display_name: e2e-local-relay
+  type: openai
+  config:
+    auth:
+      type: basic
+      headers:
+      - name: E2E-Runtime-Key
+        value: '{vault://e2e-kongai/hop-key}'
+- ref: e2e-kongai-openai
+  ai_gateway: e2e-ai-gateway
+  name: e2e-kongai-openai
+  display_name: e2e-kongai-openai
+  type: openai
+  config:
+    auth:
+      type: basic
+      headers:
+      - name: X-API-Key
+        value: '{vault://e2e-kongai/gemini-api-key}'

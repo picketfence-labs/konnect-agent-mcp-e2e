@@ -1,0 +1,62 @@
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: mock-api
+  namespace: agent-mcp-lab
+  labels:
+    app: mock-api
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: mock-api
+  template:
+    metadata:
+      labels:
+        app: mock-api
+    spec:
+      containers:
+        - name: mock-api
+          image: mock-api:0.1.0
+          # minikube にローカルビルド/ロードしたイメージを使う（外部レジストリ不要）
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 8000
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: 8000
+            initialDelaySeconds: 3
+            periodSeconds: 10
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: 8000
+            initialDelaySeconds: 5
+            periodSeconds: 20
+          resources:
+            requests:
+              cpu: 50m
+              memory: 64Mi
+            limits:
+              cpu: 500m
+              memory: 256Mi
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: mock-api
+  namespace: agent-mcp-lab
+  labels:
+    app: mock-api
+spec:
+  # クラスタ内は Service DNS (mock-api.agent-mcp-lab.svc) で到達。
+  # Mac からは kubectl port-forward (localhost:8088) を使うため ClusterIP で十分。
+  type: ClusterIP
+  selector:
+    app: mock-api
+  ports:
+    - name: http
+      port: 80
+      targetPort: 8000

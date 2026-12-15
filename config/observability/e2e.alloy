@@ -1,0 +1,216 @@
+// Dedicated, receiver-only telemetry pipeline. No Kubernetes API, host mounts or raw Pod tailing.
+logging { level = "error" }
+
+otelcol.receiver.otlp "e2e" {
+  http {
+    endpoint = "0.0.0.0:4318"
+    max_request_body_size = "1MiB"
+  }
+  grpc { endpoint = "0.0.0.0:4317" }
+  output {
+    logs = [otelcol.processor.filter.contract.input, otelcol.processor.filter.native_cost.input]
+    traces = [otelcol.processor.filter.contract.input]
+  }
+}
+
+// Fail closed on malformed data. Values are an emitter contract, not authentication.
+otelcol.processor.filter "contract" {
+  error_mode = "propagate"
+  log_conditions {
+    context = "log"
+    conditions = [
+      `resource.attributes["project"] != "agent-mcp-e2e-demo"`,
+      `not IsMatch(resource.attributes["service.name"], "^(p3-canary|chat-ui|insurance-guide|weather-guide|kong-gateway|ai-gateway|context-mesh|insurance-api|weather-api)$")`,
+      `not IsMap(body)`,
+      `body["protection"] != "sanitized"`,
+      `not IsString(body["payload"])`,
+      `not IsMatch(body["protocol"], "^(http|mcp|a2a|llm)$")`,
+      `not IsMatch(body["direction"], "^(request|response|refused)$")`,
+      `not IsMatch(body["run_id"], "^[a-f0-9]{32}$")`,
+      `body["schema"] != nil and body["schema"] != "e2e.body-log/v1"`,
+      `body["stage"] != nil and not IsMatch(body["stage"], "^(ui|guide|model|tool)$")`,
+      `body["error"] != nil and not IsMatch(body["error"], "^(NONE|HTTP_ERROR|TRANSPORT_ERROR|INVALID_BODY|BODY_LIMIT)$")`,
+      `body["validation_run_id"] != nil and not IsMatch(body["validation_run_id"], "^[a-f0-9]{32}$")`,
+      `body["truncated"] != nil and body["truncated"] != true and body["truncated"] != false`,
+      `body["schema"] == "e2e.body-log/v1" and (body["stage"] == nil or body["error"] == nil or body["validation_run_id"] == nil or body["truncated"] == nil)`,
+    ]
+  }
+  trace_conditions {
+    context = "span"
+    conditions = [
+      `resource.attributes["project"] != "agent-mcp-e2e-demo"`,
+      `not IsMatch(resource.attributes["service.name"], "^(p3-canary|chat-ui|insurance-guide|weather-guide|kong-gateway|ai-gateway|context-mesh|insurance-api|weather-api)$")`,
+      `Len(links) > 0`,
+    ]
+  }
+  trace_conditions {
+    context = "spanevent"
+    conditions = [`true`]
+  }
+  output {
+    logs = [otelcol.processor.transform.safe.input]
+    traces = [otelcol.processor.transform.safe.input]
+  }
+}
+
+otelcol.processor.transform "safe" {
+  error_mode = "propagate"
+  log_statements {
+    context = "resource"
+    statements = [
+      `keep_keys(attributes, ["service.name", "project"])`,
+      `set(attributes["loki.resource.labels"], "service.name,project")`,
+    ]
+  }
+  log_statements {
+    context = "scope"
+    statements = [`keep_keys(attributes, [])`, `set(name, "agent-mcp-e2e")`, `set(version, "1")`]
+  }
+  log_statements {
+    context = "log"
+    statements = [
+      `keep_keys(attributes, [])`,
+      `set(severity_text, "INFO")`,
+      `set(severity_number, 9)`,
+      `keep_keys(body, ["schema", "protocol", "direction", "payload", "run_id", "validation_run_id", "stage", "error", "truncated", "protection"])`,
+      `set(body["schema"], "e2e.body-log/legacy") where body["schema"] == nil`,
+      `set(body["stage"], "legacy") where body["stage"] == nil`,
+      `set(body["error"], "NONE") where body["error"] == nil`,
+      `set(body["event"], "demo.transaction")`,
+      `replace_pattern(body["payload"], "[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+[.][A-Za-z]{2,}", "[EMAIL]")`,
+      `replace_pattern(body["payload"], "0[0-9]{1,3}-[0-9]{1,4}-[0-9]{4}", "[PHONE]")`,
+      `replace_pattern(body["payload"], "(?i)(bearer|api[_-]?key|token|password)[=: ]+[a-z0-9._~-]+", "[CREDENTIAL]")`,
+      `set(body["truncated"], false) where body["truncated"] == nil`,
+      `set(body["truncated"], true) where Len(body["payload"]) > 2048`,
+      `truncate_all(body, 2048)`,
+    ]
+  }
+  trace_statements {
+    context = "resource"
+    statements = [`keep_keys(attributes, ["service.name", "project"])`]
+  }
+  trace_statements {
+    context = "scope"
+    statements = [`keep_keys(attributes, [])`, `set(name, "agent-mcp-e2e")`, `set(version, "1")`]
+  }
+  trace_statements {
+    context = "span"
+    statements = [
+      `set(name, "gateway.request")`,
+      `set(name, "ui.request") where resource.attributes["service.name"] == "chat-ui"`,
+      `set(name, "guide.task") where IsMatch(resource.attributes["service.name"], "^(insurance-guide|weather-guide)$")`,
+      `set(name, "mcp.call") where resource.attributes["service.name"] == "context-mesh"`,
+      `set(name, "api.request") where resource.attributes["service.name"] == "context-mesh" and kind == SPAN_KIND_CLIENT`,
+      `set(name, "api.request") where IsMatch(resource.attributes["service.name"], "^(insurance-api|weather-api)$")`,
+      `set(name, "canary.root") where resource.attributes["service.name"] == "p3-canary"`,
+      `set(name, attributes["demo.operation"]) where attributes["demo.operation"] != nil and IsMatch(attributes["demo.operation"], "^(canary[.]root|ui[.]request|a2a[.]request|guide[.]task|mcp[.]call|api[.]request|llm[.]request|gateway[.]request)$")`,
+      `set(attributes["demo.operation"], name)`,
+      `delete_key(attributes, "run_id") where attributes["run_id"] != nil and not IsMatch(attributes["run_id"], "^[a-f0-9]{32}$")`,
+      `delete_key(attributes, "http.response.status_code") where attributes["http.response.status_code"] != nil and not IsInt(attributes["http.response.status_code"])`,
+      `set(status.message, "")`,
+      `delete_key(attributes, "gen_ai.provider.name") where attributes["gen_ai.provider.name"] != nil and (not IsMatch(attributes["gen_ai.provider.name"], "^(openai|anthropic|google|google_genai|aws[.]bedrock|bedrock|gemini)$"))`,
+      `delete_key(attributes, "gen_ai.request.model") where attributes["gen_ai.request.model"] != nil and (not IsMatch(attributes["gen_ai.request.model"], "^(e2e-(chat|guard|provider)|gemini/gemini-3[.]8-flash|gemini-3[.]8-flash|bedrock/claude-opus-5-5|claude-opus-5-5)$"))`,
+      `delete_key(attributes, "gen_ai.response.model") where attributes["gen_ai.response.model"] != nil and (not IsMatch(attributes["gen_ai.response.model"], "^(e2e-(chat|guard|provider)|gemini/gemini-3[.]8-flash|gemini-3[.]8-flash|bedrock/claude-opus-5-5|claude-opus-5-5)$"))`,
+      `delete_key(attributes, "gen_ai.usage.input_tokens") where attributes["gen_ai.usage.input_tokens"] != nil and (not IsInt(attributes["gen_ai.usage.input_tokens"]) or attributes["gen_ai.usage.input_tokens"] < 0 or attributes["gen_ai.usage.input_tokens"] > 1000000000)`,
+      `delete_key(attributes, "gen_ai.usage.output_tokens") where attributes["gen_ai.usage.output_tokens"] != nil and (not IsInt(attributes["gen_ai.usage.output_tokens"]) or attributes["gen_ai.usage.output_tokens"] < 0 or attributes["gen_ai.usage.output_tokens"] > 1000000000)`,
+      `delete_key(attributes, "gen_ai.usage.cache_read.input_tokens") where attributes["gen_ai.usage.cache_read.input_tokens"] != nil and (not IsInt(attributes["gen_ai.usage.cache_read.input_tokens"]) or attributes["gen_ai.usage.cache_read.input_tokens"] < 0 or attributes["gen_ai.usage.cache_read.input_tokens"] > 1000000000)`,
+      `delete_key(attributes, "gen_ai.usage.cache_creation.input_tokens") where attributes["gen_ai.usage.cache_creation.input_tokens"] != nil and (not IsInt(attributes["gen_ai.usage.cache_creation.input_tokens"]) or attributes["gen_ai.usage.cache_creation.input_tokens"] < 0 or attributes["gen_ai.usage.cache_creation.input_tokens"] > 1000000000)`,
+      `delete_key(attributes, "gen_ai.usage.reasoning.output_tokens") where attributes["gen_ai.usage.reasoning.output_tokens"] != nil and (not IsInt(attributes["gen_ai.usage.reasoning.output_tokens"]) or attributes["gen_ai.usage.reasoning.output_tokens"] < 0 or attributes["gen_ai.usage.reasoning.output_tokens"] > 1000000000)`,
+      `keep_keys(attributes, ["demo.operation", "run_id", "http.response.status_code", "gen_ai.provider.name", "gen_ai.request.model", "gen_ai.response.model", "gen_ai.usage.input_tokens", "gen_ai.usage.output_tokens", "gen_ai.usage.cache_read.input_tokens", "gen_ai.usage.cache_creation.input_tokens", "gen_ai.usage.reasoning.output_tokens"])`,
+    ]
+  }
+  output {
+    logs = [otelcol.processor.batch.e2e.input]
+    traces = [otelcol.processor.batch.e2e.input]
+  }
+}
+
+otelcol.processor.batch "e2e" {
+  timeout = "1s"
+  send_batch_size = 32
+  send_batch_max_size = 64
+  output {
+    logs = [otelcol.exporter.loki.e2e.input]
+    traces = [otelcol.exporter.otlphttp.tempo.input]
+  }
+}
+
+otelcol.exporter.loki "e2e" { forward_to = [loki.write.e2e.receiver] }
+loki.write "e2e" {
+  endpoint { url = "http://loki.observability.svc.cluster.local:3100/loki/api/v1/push" }
+  external_labels = { pipeline = "agent-mcp-e2e" }
+}
+otelcol.exporter.otlphttp "tempo" {
+  client { endpoint = "http://e2e-tempo.agent-mcp-lab.svc.cluster.local:4318" }
+}
+
+// Native Gateway access records are projected before any exporter sees them.
+// They are Gateway configured costs, not a provider invoice or an extra charge.
+otelcol.processor.filter "native_cost" {
+  error_mode = "propagate"
+  log_conditions {
+    context = "log"
+    conditions = [
+      `resource.attributes["project"] != "agent-mcp-e2e-demo"`,
+      `resource.attributes["service.name"] != "ai-gateway"`,
+      `attributes["log.type"] != "access"`,
+      `attributes["demo.cost_schema"] != "e2e.native-cost/v1"`,
+    ]
+  }
+  output { logs = [otelcol.processor.transform.native_cost.input] }
+}
+otelcol.processor.transform "native_cost" {
+  error_mode = "propagate"
+  log_statements {
+    context = "resource"
+    statements = [`keep_keys(attributes, ["service.name", "project"])`, `set(attributes["loki.resource.labels"], "service.name,project")`]
+  }
+  log_statements {
+    context = "scope"
+    statements = [`keep_keys(attributes, [])`, `set(name, "agent-mcp-e2e")`, `set(version, "1")`]
+  }
+  log_statements {
+    context = "log"
+    statements = [
+      `set(cache["native"], attributes)`,
+      `set(body, ParseJSON("{}"))`,
+      `keep_keys(attributes, [])`,
+      `set(severity_text, "INFO")`,
+      `set(severity_number, 9)`,
+      `set(body["schema"], "e2e.native-cost/v1")`,
+      `set(body["event"], "gateway.configured_cost")`,
+      `set(body["cost_basis"], "gateway_configured_usd")`,
+      `set(body["request_id"], cache["native"]["kong.request.id"])`,
+      `delete_key(body, "request_id") where body["request_id"] != nil and (not IsMatch(body["request_id"], "^([a-f0-9]{32}|[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12})$") or IsMatch(body["request_id"], "^[0-]+$"))`,
+      `set(body["request_model"], cache["native"]["kong.gen_ai.proxy.meta.request_model"])`,
+      `set(body["response_model"], cache["native"]["kong.gen_ai.proxy.meta.response_model"])`,
+      `delete_key(body, "request_model") where body["request_model"] != nil and not IsMatch(body["request_model"], "^(e2e-(chat|guard|provider)|gemini/gemini-3[.]8-flash|gemini-3[.]8-flash|bedrock/claude-opus-5-5|claude-opus-5-5)$")`,
+      `delete_key(body, "response_model") where body["response_model"] != nil and not IsMatch(body["response_model"], "^(e2e-(chat|guard|provider)|gemini/gemini-3[.]8-flash|gemini-3[.]8-flash|bedrock/claude-opus-5-5|claude-opus-5-5)$")`,
+      `set(body["cost"], cache["native"]["kong.gen_ai.proxy.usage.cost"])`,
+      `delete_key(body, "cost") where body["cost"] != nil and ((not IsDouble(body["cost"]) and not IsInt(body["cost"])) or body["cost"] != body["cost"] or body["cost"] < 0 or body["cost"] > 1000000000)`,
+      `set(body["input_token_cost"], cache["native"]["kong.gen_ai.proxy.usage.input_token_cost"])`,
+      `delete_key(body, "input_token_cost") where body["input_token_cost"] != nil and ((not IsDouble(body["input_token_cost"]) and not IsInt(body["input_token_cost"])) or body["input_token_cost"] != body["input_token_cost"] or body["input_token_cost"] < 0 or body["input_token_cost"] > 1000000000)`,
+      `set(body["output_token_cost"], cache["native"]["kong.gen_ai.proxy.usage.output_token_cost"])`,
+      `delete_key(body, "output_token_cost") where body["output_token_cost"] != nil and ((not IsDouble(body["output_token_cost"]) and not IsInt(body["output_token_cost"])) or body["output_token_cost"] != body["output_token_cost"] or body["output_token_cost"] < 0 or body["output_token_cost"] > 1000000000)`,
+      `set(body["prompt_tokens"], cache["native"]["kong.gen_ai.proxy.usage.prompt_tokens"])`,
+      `set(body["prompt_tokens"], Int(body["prompt_tokens"])) where IsDouble(body["prompt_tokens"]) and body["prompt_tokens"] == body["prompt_tokens"] and body["prompt_tokens"] >= 0 and body["prompt_tokens"] <= 1000000000 and body["prompt_tokens"] == Double(Int(body["prompt_tokens"]))`,
+      `delete_key(body, "prompt_tokens") where body["prompt_tokens"] != nil and (not IsInt(body["prompt_tokens"]) or body["prompt_tokens"] != body["prompt_tokens"] or body["prompt_tokens"] < 0 or body["prompt_tokens"] > 1000000000)`,
+      `set(body["completion_tokens"], cache["native"]["kong.gen_ai.proxy.usage.completion_tokens"])`,
+      `set(body["completion_tokens"], Int(body["completion_tokens"])) where IsDouble(body["completion_tokens"]) and body["completion_tokens"] == body["completion_tokens"] and body["completion_tokens"] >= 0 and body["completion_tokens"] <= 1000000000 and body["completion_tokens"] == Double(Int(body["completion_tokens"]))`,
+      `delete_key(body, "completion_tokens") where body["completion_tokens"] != nil and (not IsInt(body["completion_tokens"]) or body["completion_tokens"] != body["completion_tokens"] or body["completion_tokens"] < 0 or body["completion_tokens"] > 1000000000)`,
+      `set(body["total_tokens"], cache["native"]["kong.gen_ai.proxy.usage.total_tokens"])`,
+      `set(body["total_tokens"], Int(body["total_tokens"])) where IsDouble(body["total_tokens"]) and body["total_tokens"] == body["total_tokens"] and body["total_tokens"] >= 0 and body["total_tokens"] <= 1000000000 and body["total_tokens"] == Double(Int(body["total_tokens"]))`,
+      `delete_key(body, "total_tokens") where body["total_tokens"] != nil and (not IsInt(body["total_tokens"]) or body["total_tokens"] != body["total_tokens"] or body["total_tokens"] < 0 or body["total_tokens"] > 1000000000)`,
+      `delete_key(body, "request_id") where body["request_id"] == nil`,
+      `delete_key(body, "request_model") where body["request_model"] == nil`,
+      `delete_key(body, "response_model") where body["response_model"] == nil`,
+      `delete_key(body, "cost") where body["cost"] == nil`,
+      `delete_key(body, "input_token_cost") where body["input_token_cost"] == nil`,
+      `delete_key(body, "output_token_cost") where body["output_token_cost"] == nil`,
+      `delete_key(body, "prompt_tokens") where body["prompt_tokens"] == nil`,
+      `delete_key(body, "completion_tokens") where body["completion_tokens"] == nil`,
+      `delete_key(body, "total_tokens") where body["total_tokens"] == nil`,
+    ]
+  }
+  output { logs = [otelcol.processor.batch.e2e.input] }
+}

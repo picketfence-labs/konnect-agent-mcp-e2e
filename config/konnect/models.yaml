@@ -1,0 +1,175 @@
+_defaults:
+  kongctl:
+    namespace: agent-mcp-lab
+ai_gateway_models:
+- ref: e2e-chat
+  ai_gateway: e2e-ai-gateway
+  name: e2e-chat
+  display_name: e2e-chat
+  type: model
+  enabled: true
+  capabilities:
+  - generate
+  formats:
+  - type: openai
+  access:
+    acls:
+      allow:
+      - e2e-runtime-callers
+    auth_strategies:
+    - e2e-runtime-auth
+  targets:
+  - name: e2e-guard
+    provider: e2e-local-relay
+    weight: 100
+    allow_auth_override: false
+    config:
+      type: openai
+      upstream_url: http://e2e-ai-gateway.agent-mcp-lab.svc.cluster.local:8000/e2e/internal/guard/v1/chat/completions
+      max_tokens: 2048
+  config:
+    balancer:
+      algorithm: round-robin
+      connect_timeout: 10000
+      fail_timeout: 10000
+      max_fails: 0
+      read_timeout: 30000
+      retries: 0
+      slots: 10000
+      write_timeout: 10000
+    logging:
+      payloads: false
+    max_request_body_size: 65536
+    response_streaming: deny
+    route:
+      https_redirect_status_code: 426
+      methods:
+      - POST
+      model:
+        body_param: model
+        values:
+        - e2e-chat
+      paths:
+      - /e2e/llm/v1
+      preserve_host: false
+      protocols:
+      - http
+      regex_priority: 0
+      request_buffering: true
+      response_buffering: true
+      strip_path: true
+- ref: e2e-guard
+  ai_gateway: e2e-ai-gateway
+  name: e2e-guard
+  display_name: e2e-guard
+  type: model
+  enabled: true
+  capabilities:
+  - generate
+  formats:
+  - type: openai
+  access:
+    acls:
+      allow:
+      - e2e-runtime-internal-hops
+    auth_strategies:
+    - e2e-runtime-auth
+  targets:
+  - name: e2e-provider
+    provider: e2e-local-relay
+    weight: 100
+    allow_auth_override: false
+    config:
+      type: openai
+      upstream_url: http://e2e-ai-gateway.agent-mcp-lab.svc.cluster.local:8000/e2e/internal/provider/v1/chat/completions
+      max_tokens: 2048
+  config:
+    balancer:
+      algorithm: round-robin
+      connect_timeout: 10000
+      fail_timeout: 10000
+      max_fails: 0
+      read_timeout: 30000
+      retries: 0
+      slots: 10000
+      write_timeout: 10000
+    logging:
+      payloads: false
+    max_request_body_size: 65536
+    response_streaming: deny
+    route:
+      https_redirect_status_code: 426
+      methods:
+      - POST
+      model:
+        body_param: model
+        values:
+        - e2e-guard
+      paths:
+      - /e2e/internal/guard/v1
+      preserve_host: false
+      protocols:
+      - http
+      regex_priority: 0
+      request_buffering: true
+      response_buffering: true
+      strip_path: true
+- ref: e2e-provider
+  ai_gateway: e2e-ai-gateway
+  name: e2e-provider
+  display_name: e2e-provider
+  type: model
+  enabled: true
+  capabilities:
+  - generate
+  formats:
+  - type: openai
+  access:
+    acls:
+      allow:
+      - e2e-runtime-internal-hops
+    auth_strategies:
+    - e2e-runtime-auth
+  targets:
+  - name: gemini/gemini-3.8-flash
+    provider: e2e-kongai-openai
+    weight: 100
+    allow_auth_override: false
+    config:
+      type: openai
+      upstream_url: !env LAB_CHAT_COMPLETIONS_URL
+      max_tokens: 2048
+      input_cost: 0.75
+      output_cost: 3.75
+      cache_read_cost: 0.075
+  config:
+    balancer:
+      algorithm: round-robin
+      connect_timeout: 10000
+      fail_timeout: 10000
+      max_fails: 0
+      read_timeout: 30000
+      retries: 0
+      slots: 10000
+      write_timeout: 10000
+    logging:
+      payloads: false
+    max_request_body_size: 65536
+    response_streaming: deny
+    route:
+      https_redirect_status_code: 426
+      methods:
+      - POST
+      model:
+        body_param: model
+        values:
+        - e2e-provider
+      paths:
+      - /e2e/internal/provider/v1
+      preserve_host: false
+      protocols:
+      - http
+      regex_priority: 0
+      request_buffering: true
+      response_buffering: true
+      strip_path: true

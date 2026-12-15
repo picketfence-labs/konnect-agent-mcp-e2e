@@ -1,0 +1,10 @@
+_defaults:
+  kongctl:
+    namespace: agent-mcp-lab
+ai_gateways:
+- ref: e2e-ai-gateway
+  name: agent-mcp-lab
+  display_name: Agent MCP Lab
+  labels:
+    project: agent-mcp-e2e-demo
+    purpose: demo

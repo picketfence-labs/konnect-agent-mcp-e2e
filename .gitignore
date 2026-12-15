@@ -1,0 +1,11 @@
+.DS_Store
+.local/
+.env*
+!.env.example
+node_modules/
+.next/
+*.tsbuildinfo
+__pycache__/
+*.pem
+*.key
+*.log

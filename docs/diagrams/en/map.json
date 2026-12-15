@@ -1,0 +1,306 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "How a chat question reaches business data",
+    "quality_profile": "showcase",
+    "animation": "trace",
+    "legend": {
+      "mode": "hidden"
+    },
+    "views": [
+      {
+        "id": "ask",
+        "label": "Guides",
+        "focus": [
+          "chat",
+          "ai",
+          "guide"
+        ],
+        "note": "The chat routes questions to the Weather Guide or the Insurance Guide."
+      },
+      {
+        "id": "forecast",
+        "label": "Weather",
+        "focus": [
+          "guide",
+          "gateway",
+          "mesh",
+          "weather"
+        ],
+        "note": "Code Mode calculates the average March temperature in Tokyo from ten years of data."
+      },
+      {
+        "id": "contract",
+        "label": "Insurance",
+        "focus": [
+          "guide",
+          "gateway",
+          "mesh",
+          "insurance"
+        ],
+        "note": "For each product, Code Mode divides the number of policies issued by the number of applications."
+      },
+      {
+        "id": "choose",
+        "label": "Models",
+        "focus": [
+          "konnect",
+          "ai",
+          "model"
+        ],
+        "note": "An administrator sets the model in Konnect. Users continue in the same chat."
+      },
+      {
+        "id": "inspect",
+        "label": "Tracing",
+        "focus": [
+          "ai",
+          "alloy",
+          "grafana"
+        ],
+        "note": "Follow a question through Grafana using the time and a shared identifier."
+      }
+    ],
+    "locale": "en"
+  },
+  "components": [
+    {
+      "id": "chat",
+      "type": "frontend",
+      "label": "Chat UI",
+      "sublabel": "Receives questions",
+      "pos": [
+        32,
+        201
+      ],
+      "size": [
+        208,
+        78
+      ]
+    },
+    {
+      "id": "ai",
+      "type": "security",
+      "label": "Kong AI Gateway",
+      "sublabel": "Routes AI requests",
+      "pos": [
+        365,
+        201
+      ],
+      "size": [
+        208,
+        78
+      ]
+    },
+    {
+      "id": "guide",
+      "type": "backend",
+      "label": "Specialist agents",
+      "sublabel": "Weather / Insurance Guide",
+      "pos": [
+        698,
+        201
+      ],
+      "size": [
+        208,
+        78
+      ]
+    },
+    {
+      "id": "gateway",
+      "type": "cloud",
+      "label": "Kong Gateway",
+      "sublabel": "Controls access to tools",
+      "pos": [
+        1031,
+        201
+      ],
+      "size": [
+        208,
+        78
+      ]
+    },
+    {
+      "id": "mesh",
+      "type": "backend",
+      "label": "Context Mesh",
+      "sublabel": "Runs Code Mode",
+      "pos": [
+        1031,
+        370
+      ],
+      "size": [
+        208,
+        78
+      ]
+    },
+    {
+      "id": "weather",
+      "type": "database",
+      "label": "Weather data",
+      "sublabel": "Weather MCP and API",
+      "pos": [
+        698,
+        370
+      ],
+      "size": [
+        208,
+        78
+      ]
+    },
+    {
+      "id": "insurance",
+      "type": "database",
+      "label": "Insurance data",
+      "sublabel": "Applications and policies",
+      "pos": [
+        1031,
+        539
+      ],
+      "size": [
+        208,
+        78
+      ]
+    },
+    {
+      "id": "model",
+      "type": "external",
+      "label": "AI models",
+      "sublabel": "Gemini / Claude Opus",
+      "pos": [
+        365,
+        32
+      ],
+      "size": [
+        208,
+        78
+      ]
+    },
+    {
+      "id": "konnect",
+      "type": "cloud",
+      "label": "Konnect",
+      "sublabel": "Models and policies",
+      "pos": [
+        32,
+        32
+      ],
+      "size": [
+        208,
+        78
+      ]
+    },
+    {
+      "id": "alloy",
+      "type": "messagebus",
+      "label": "Grafana Alloy",
+      "sublabel": "Collects logs and traces",
+      "pos": [
+        365,
+        370
+      ],
+      "size": [
+        208,
+        78
+      ]
+    },
+    {
+      "id": "grafana",
+      "type": "frontend",
+      "label": "Grafana",
+      "sublabel": "Queries Loki and Tempo",
+      "pos": [
+        32,
+        370
+      ],
+      "size": [
+        208,
+        78
+      ],
+      "brand": "grafana"
+    }
+  ],
+  "connections": [
+    {
+      "id": "chat-ai",
+      "from": "chat",
+      "to": "ai",
+      "label": "Ask",
+      "variant": "emphasis",
+      "labelDx": -36
+    },
+    {
+      "id": "ai-guide",
+      "from": "ai",
+      "to": "guide",
+      "label": "Delegate",
+      "variant": "emphasis"
+    },
+    {
+      "id": "guide-gateway",
+      "from": "guide",
+      "to": "gateway",
+      "label": "Call tool",
+      "variant": "emphasis"
+    },
+    {
+      "id": "gateway-mesh",
+      "from": "gateway",
+      "to": "mesh",
+      "label": "MCP",
+      "variant": "emphasis",
+      "labelDy": 58
+    },
+    {
+      "id": "mesh-weather",
+      "from": "mesh",
+      "to": "weather",
+      "label": "Read data"
+    },
+    {
+      "id": "mesh-insurance",
+      "from": "mesh",
+      "to": "insurance",
+      "label": "Count",
+      "labelDy": 58
+    },
+    {
+      "id": "ai-model",
+      "from": "ai",
+      "to": "model",
+      "label": "Infer"
+    },
+    {
+      "id": "konnect-ai",
+      "from": "konnect",
+      "to": "ai",
+      "label": "Configure",
+      "variant": "dashed"
+    },
+    {
+      "id": "ai-alloy",
+      "from": "ai",
+      "to": "alloy",
+      "label": "Usage",
+      "variant": "dashed",
+      "labelDy": 30
+    },
+    {
+      "id": "alloy-grafana",
+      "from": "alloy",
+      "to": "grafana",
+      "label": "Logs, traces",
+      "variant": "dashed"
+    },
+    {
+      "id": "chat-alloy",
+      "from": "chat",
+      "to": "alloy",
+      "label": "Chat logs",
+      "variant": "dashed",
+      "fromSide": "bottom",
+      "toSide": "top"
+    }
+  ]
+}

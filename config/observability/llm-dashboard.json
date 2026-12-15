@@ -1,0 +1,277 @@
+{
+  "id": null,
+  "uid": "agent-mcp-llm",
+  "title": "Agent MCP | LLM",
+  "tags": [
+    "agent-mcp-e2e-demo"
+  ],
+  "timezone": "browser",
+  "time": {
+    "from": "now-2h",
+    "to": "now"
+  },
+  "schemaVersion": 39,
+  "version": 0,
+  "editable": true,
+  "refresh": "",
+  "panels": [
+    {
+      "id": 1,
+      "title": "LLM 呼び出し一覧　｜　「回答生成」の Span ID をクリックすると最終回答を表示",
+      "type": "table",
+      "datasource": {
+        "type": "loki",
+        "uid": "agent-mcp-e2e-loki"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 24,
+        "h": 9
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "loki",
+            "uid": "agent-mcp-e2e-loki"
+          },
+          "expr": "{project=\"agent-mcp-e2e-demo\",service_name=~\"chat-ui|insurance-guide|weather-guide\"} | json | body_protocol=\"llm\" | body_stage=\"model\" | body_protection=\"sanitized\" | body_payload !~ `.*\"redacted_fields\":[0-9]+.*` | body_direction=\"request\" | line_format `{\"Service\":\"{{.service_name}}\",\"Step\":\"{{if eq .service_name \"chat-ui\"}}{{if contains \"tool_calls\" .body_payload}}回答生成{{else}}担当選択{{end}}{{else}}担当処理{{end}}\",\"Trace\":\"{{.traceid}}\",\"Span\":\"{{.spanid}}\"}`",
+          "queryType": "range",
+          "editorMode": "code",
+          "maxLines": 2000
+        }
+      ],
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm",
+        "sortBy": [
+          {
+            "displayName": "送信日時",
+            "desc": true
+          }
+        ]
+      },
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "送信日時"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "time:MM/DD HH:mm:ss.SSS"
+              },
+              {
+                "id": "custom.width",
+                "value": 185
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "呼び出し元"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 170
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Span ID"
+            },
+            "properties": [
+              {
+                "id": "links",
+                "value": [
+                  {
+                    "title": "送受信を表示",
+                    "url": "/grafana/d/agent-mcp-llm/agent-mcp-7c-llm?from=now-2h&to=now&var-call=${__value.raw}",
+                    "targetBlank": false
+                  }
+                ]
+              },
+              {
+                "id": "custom.width",
+                "value": 225
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "処理"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 126
+              }
+            ]
+          }
+        ]
+      },
+      "transformations": [
+        {
+          "id": "extractFields",
+          "options": {
+            "source": "Line",
+            "format": "json",
+            "replace": true,
+            "keepTime": true
+          }
+        },
+        {
+          "id": "merge",
+          "options": {}
+        },
+        {
+          "id": "organize",
+          "options": {
+            "excludeByName": {
+              "labels": true,
+              "Line": true,
+              "tsNs": true,
+              "id": true,
+              "labelTypes": true
+            },
+            "indexByName": {
+              "Time": 0,
+              "Service": 1,
+              "Step": 2,
+              "Trace": 3,
+              "Span": 4
+            },
+            "renameByName": {
+              "Time": "送信日時",
+              "Service": "呼び出し元",
+              "Trace": "Trace ID",
+              "Span": "Span ID",
+              "Step": "処理"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "title": "リクエスト　｜　質問と直近のツール呼び出し",
+      "type": "logs",
+      "datasource": {
+        "type": "loki",
+        "uid": "agent-mcp-e2e-loki"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 9,
+        "w": 12,
+        "h": 14
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "loki",
+            "uid": "agent-mcp-e2e-loki"
+          },
+          "expr": "{project=\"agent-mcp-e2e-demo\",service_name=~\"chat-ui|insurance-guide|weather-guide\"} | json | body_protocol=\"llm\" | body_stage=\"model\" | body_protection=\"sanitized\" | body_payload !~ `.*\"redacted_fields\":[0-9]+.*` | spanid=~\".*${call:regex}.*\" | body_direction=~\"request\" | line_format `{\"service\":\"{{.service_name}}\",\"span\":\"{{.spanid}}\",\"direction\":\"{{.body_direction}}\",\"error\":\"{{.body_error}}\",\"payload\":{{.body_payload}}}`",
+          "queryType": "range",
+          "editorMode": "code",
+          "maxLines": 2000
+        }
+      ],
+      "options": {
+        "showTime": false,
+        "showLabels": false,
+        "wrapLogMessage": true,
+        "prettifyLogMessage": true,
+        "enableLogDetails": true,
+        "sortOrder": "Descending",
+        "dedupStrategy": "none"
+      },
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": []
+      }
+    },
+    {
+      "id": 3,
+      "title": "レスポンス　｜　回答本文は choices → message → content",
+      "type": "logs",
+      "datasource": {
+        "type": "loki",
+        "uid": "agent-mcp-e2e-loki"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 9,
+        "w": 12,
+        "h": 14
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "loki",
+            "uid": "agent-mcp-e2e-loki"
+          },
+          "expr": "{project=\"agent-mcp-e2e-demo\",service_name=~\"chat-ui|insurance-guide|weather-guide\"} | json | body_protocol=\"llm\" | body_stage=\"model\" | body_protection=\"sanitized\" | body_payload !~ `.*\"redacted_fields\":[0-9]+.*` | spanid=~\".*${call:regex}.*\" | body_direction=~\"response|refused\" | line_format `{\"service\":\"{{.service_name}}\",\"span\":\"{{.spanid}}\",\"direction\":\"{{.body_direction}}\",\"error\":\"{{.body_error}}\",\"payload\":{{.body_payload}}}`",
+          "queryType": "range",
+          "editorMode": "code",
+          "maxLines": 2000
+        }
+      ],
+      "options": {
+        "showTime": false,
+        "showLabels": false,
+        "wrapLogMessage": true,
+        "prettifyLogMessage": true,
+        "enableLogDetails": true,
+        "sortOrder": "Descending",
+        "dedupStrategy": "none"
+      },
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": []
+      }
+    }
+  ],
+  "templating": {
+    "list": [
+      {
+        "type": "textbox",
+        "name": "call",
+        "label": "Span ID",
+        "query": "",
+        "current": {
+          "text": "",
+          "value": ""
+        },
+        "options": [],
+        "hide": 0
+      }
+    ]
+  },
+  "links": [
+    {
+      "type": "link",
+      "title": "全件に戻る",
+      "url": "/grafana/d/agent-mcp-llm/agent-mcp-7c-llm?from=now-2h&to=now&var-call=",
+      "targetBlank": false
+    },
+    {
+      "type": "link",
+      "title": "旧版を含む履歴",
+      "url": "/grafana/explore?schemaVersion=1&panes=%7B%22demo%22%3A%7B%22datasource%22%3A%22agent-mcp-e2e-loki%22%2C%22queries%22%3A%5B%7B%22refId%22%3A%22A%22%2C%22datasource%22%3A%7B%22uid%22%3A%22agent-mcp-e2e-loki%22%2C%22type%22%3A%22loki%22%7D%2C%22expr%22%3A%22%7Bproject%3D%5C%22agent-mcp-e2e-demo%5C%22%2Cservice_name%3D~%5C%22chat-ui%7Cinsurance-guide%7Cweather-guide%5C%22%7D%20%7C%20json%20%7C%20body_protocol%3D%5C%22llm%5C%22%20%7C%20body_stage%3D%5C%22model%5C%22%20%7C%20body_protection%3D%5C%22sanitized%5C%22%20%7C%20line_format%20%60%7B%7B.service_name%7D%7D%20%20%7B%7B.spanid%7D%7D%20%20%7B%7B.body_direction%7D%7D%20%20%7B%7B.body_error%7D%7D%20%20%7B%7B.body_payload%7D%7D%60%22%2C%22queryType%22%3A%22range%22%2C%22editorMode%22%3A%22code%22%7D%5D%2C%22range%22%3A%7B%22from%22%3A%22now-2h%22%2C%22to%22%3A%22now%22%7D%7D%7D&orgId=1",
+      "targetBlank": true
+    }
+  ]
+}
