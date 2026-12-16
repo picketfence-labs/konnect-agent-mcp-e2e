@@ -33,6 +33,7 @@
     <nav class="links">
       <a id="chat">Chat UI ↗</a>
       <a id="slides"><span lang="ja">スライド</span><span lang="en">Slides</span></a>
+      <a id="pdf">PDF</a>
       <a id="diagram">Archify</a>
       <a href="https://cloud.konghq.com/">Konnect</a>
       <a id="grafana">Grafana</a>
@@ -86,6 +87,7 @@
       document.documentElement.lang = lang
       byId('language').textContent = ja ? 'English' : '日本語'
       byId('slides').href = '../docs/slides/' + lang + '/index.html'
+      byId('pdf').href = '../docs/slides/' + lang + '/Kong-Agent-MCP-' + lang.toUpperCase() + '.pdf'
       byId('diagram').href = '../docs/diagrams/' + lang + '/index.html'
       byId('script').href = 'https://github.com/picketfence-labs/konnect-agent-mcp-e2e/blob/main/docs/SCENARIOS' + (ja ? '' : '.en') + '.md'
       for (const button of buttons) button.textContent = ja ? '質問をコピー' : 'Copy Japanese prompt'

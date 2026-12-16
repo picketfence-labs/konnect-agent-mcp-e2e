@@ -1,6 +1,6 @@
 # Trace a chat answer back to the data
 
-[日本語](SCENARIOS.md) · [Overview](../README.en.md) · [Start and stop the demo](INSTRUCTIONS.en.md) · [Interactive diagram](https://picketfence-labs.github.io/konnect-agent-mcp-e2e/diagrams/en/) · [Slides](https://picketfence-labs.github.io/konnect-agent-mcp-e2e/slides/en/)
+[日本語](SCENARIOS.md) · [Overview](../README.en.md) · [Start and stop the demo](INSTRUCTIONS.en.md) · [Interactive diagram](https://picketfence-labs.github.io/konnect-agent-mcp-e2e/diagrams/en/) · [Slides](https://picketfence-labs.github.io/konnect-agent-mcp-e2e/slides/en/) · [PDF](slides/en/Kong-Agent-MCP-EN.pdf)
 
 In seven minutes, show how one chat delegates questions to two specialist AI agents. Then trace an insurance answer back to its data and model calls.
 

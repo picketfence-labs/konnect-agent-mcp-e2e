@@ -21,7 +21,7 @@
 
 | やりたいこと | 入口 |
 | --- | --- |
-| まず動きを見たい | [操作できる図](https://picketfence-labs.github.io/konnect-agent-mcp-e2e/diagrams/ja/) · [説明スライド 全8枚](https://picketfence-labs.github.io/konnect-agent-mcp-e2e/slides/ja/) |
+| まず動きを見たい | [操作できる図](https://picketfence-labs.github.io/konnect-agent-mcp-e2e/diagrams/ja/) · [説明スライド 全8枚](https://picketfence-labs.github.io/konnect-agent-mcp-e2e/slides/ja/) · [PDF](docs/slides/ja/Kong-Agent-MCP-JA.pdf) |
 | 自分で説明したい | [7分の実演台本と質問例](docs/SCENARIOS.md) |
 | 仕組みを知りたい | [2つのゲートウェイ、Code Mode、観測の仕組み](docs/ARCHITECTURE.md) |
 | 環境を用意したい | [前提、構築、起動、確認、終了](docs/INSTRUCTIONS.md) |
