@@ -1,6 +1,6 @@
 # チャットの回答を業務データまでたどる
 
-[English](SCENARIOS.en.md) · [概要](../README.md) · [起動と終了](INSTRUCTIONS.md) · [構成図](https://picketfence-labs.github.io/konnect-agent-mcp-e2e/diagrams/ja/) · [スライド](https://picketfence-labs.github.io/konnect-agent-mcp-e2e/slides/ja/)
+[English](SCENARIOS.en.md) · [概要](../README.md) · [起動と終了](INSTRUCTIONS.md) · [構成図](https://picketfence-labs.github.io/konnect-agent-mcp-e2e/diagrams/ja/) · [スライド](https://picketfence-labs.github.io/konnect-agent-mcp-e2e/slides/ja/) · [PDF](slides/ja/Kong-Agent-MCP-JA.pdf)
 
 約7分で、チャットが天気と保険の質問を別々のAIエージェントに任せる様子を紹介します。最後に、保険の回答に使ったデータとモデルの呼び出しを確認します。
 

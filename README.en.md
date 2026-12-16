@@ -21,7 +21,7 @@ Click the image, then select **Compare products** and **Return the answer**. The
 
 | Goal | Start here |
 | --- | --- |
-| See the flow | [Interactive diagram](https://picketfence-labs.github.io/konnect-agent-mcp-e2e/diagrams/en/) · [Eight slides](https://picketfence-labs.github.io/konnect-agent-mcp-e2e/slides/en/) |
+| See the flow | [Interactive diagram](https://picketfence-labs.github.io/konnect-agent-mcp-e2e/diagrams/en/) · [Eight slides](https://picketfence-labs.github.io/konnect-agent-mcp-e2e/slides/en/) · [PDF](docs/slides/en/Kong-Agent-MCP-EN.pdf) |
 | Present it | [Seven-minute walkthrough and prompts](docs/SCENARIOS.en.md) |
 | Understand the implementation | [The two gateways, Code Mode and observability](docs/ARCHITECTURE.en.md) |
 | Run the environment | [Prerequisites, setup, verification and shutdown](docs/INSTRUCTIONS.en.md) |
